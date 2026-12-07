@@ -14,8 +14,9 @@
 //   Vesper Gate (Gatekeeper's Ledger +120 DATA +20 ORE) → DATA 425, ORE 92, score 4498. [discovery]
 // Fuel: legs cost |Δly| × 2.4, scans cost 3, trades add 18 per 10 ORE.
 //   cover fuel 62 (spent 38: legs + scans), surface/chart fuel 47
-//   (Vharun→Selene Verde 12.5 fuel + scan 3), discovery fuel 29
-//   (long outer legs + scans). Fuel spent totals: 38 / 53 / 53 / 71.
+//   (Vharun→Selene Verde 12.5 fuel + scan 3), discovery fuel 4
+//   (outer legs 34 + scans 9 on top of the 53). Fuel spent totals:
+//   38 / 53 / 53 / 96 — and fuel = 100 − fuelSpent in every shot.
 window.VD = window.VD || {};
 
 VD.shotFromQuery = function shotFromQuery(search) {
@@ -46,7 +47,7 @@ VD.stageExpedition = function stageExpedition(shot, expedition, scanner, log) {
     scanner.state.frozen = true; // staged mid-scan: the shot holds at 68%
   } else if (shot === "chart") {
     Object.assign(s, { fuel: 47, hull: 92, ore: 60, data: 190, credits: 340, score: 1956, sol: 17, sitesCharted: 8, discoveries: 4, scansRun: 14, fuelSpent: 53, sectorsOpened: 2, bestFind: "The Ark's Last Garden", currentPlaceId: "selene-verde", targetPlaceId: "halcyon" });
-    log.add(17, "Route decision: Halcyon Deep (8.7 ly · 21 fuel) vs Cinder Mere (13.0 ly · 31 fuel)", "info");
+    log.add(17, "Route decision: Halcyon Deep (8.7 ly · 21 fuel) vs Cinder Mere (5.2 ly · 12 fuel)", "info");
     log.add(16, "DISCOVERY — The Ark's Last Garden · +52 DATA · +8 ORE", "find");
     log.add(14, "DISCOVERY — The Drowned Moon of Vharun · +64 DATA", "find");
     log.add(13, "Widowmaker Vein mined · +38 ORE · +6 DATA", "find");
@@ -54,7 +55,11 @@ VD.stageExpedition = function stageExpedition(shot, expedition, scanner, log) {
     scanner.state.result = find;
     scanner.state.progress = 1;
   } else if (shot === "discovery") {
-    Object.assign(s, { fuel: 29, hull: 84, ore: 92, data: 425, credits: 340, score: 4498, sol: 23, sitesCharted: 11, discoveries: 7, scansRun: 21, fuelSpent: 71, sectorsOpened: 3, bestFind: "The Gatekeeper's Ledger", currentPlaceId: "vesper-gate", targetPlaceId: "vesper-gate" });
+    Object.assign(s, { fuel: 4, hull: 84, ore: 92, data: 425, credits: 340, score: 4498, sol: 23, sitesCharted: 11, discoveries: 7, scansRun: 21, fuelSpent: 96, sectorsOpened: 3, bestFind: "The Gatekeeper's Ledger", currentPlaceId: "vesper-gate", targetPlaceId: "vesper-gate" });
+    // fuel = 100 − fuelSpent in every shot. The SOL 17→23 legs (Selene
+    // Verde→Cinder Mere 5.2 ly, →Halcyon 3.5 ly, →Gate 5.6 ly = 14.3 ly ×
+    // 2.4 ≈ 34 fuel) + 3 scans (9) = 43 spent, exactly 53→96. Fuel 4 is
+    // the honest endgame state: the tank is nearly dry at the Gate.
     log.add(23, "DISCOVERY — The Gatekeeper's Ledger · +120 DATA · +20 ORE · 11 of 12 sites", "find");
     log.add(22, "The Singing Ice Choir gave up its cache · +71 DATA", "find");
     log.add(21, "Glass Lake Sextant aligned · +44 DATA · +12 ORE · long routes 15% cheaper", "find");

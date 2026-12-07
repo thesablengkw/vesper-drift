@@ -70,9 +70,9 @@ VD.buildHud = function buildHud(root) {
     '<div class="title-mega">VESPER DRIFT</div><div class="title-tag">Chart the Kestrel Reach — an original space exploration game</div>' +
     '<div class="title-menu"><div class="menu-item active">▶ CONTINUE EXPEDITION</div><div class="menu-item">NEW EXPEDITION</div><div class="menu-item">LOAD EXPEDITION</div><div class="menu-item">SETTINGS</div></div>' +
     '<div class="saves">' +
-    '<div class="save"><b>SLOT 1 — The Long Dark</b><span>Charted 58% · 7/12 sites · 1,240 pts</span><span>Sol 14 · Reach II · 2h 07m</span></div>' +
-    '<div class="save"><b>SLOT 2 — Ember Rim Run</b><span>Charted 33% · 4/12 sites · 610 pts</span><span>Sol 9 · Reach III · 0h 48m</span></div>' +
-    '<div class="save"><b>SLOT 3 — First Light</b><span>Charted 8% · 1/12 sites · 95 pts</span><span>Sol 2 · Reach I · 0h 11m</span></div></div>';
+    '<div class="save"><b>SLOT 1 — The Long Dark</b><span>Charted 92% · 11/12 sites · 4,498 pts</span><span>Sol 23 · Reach III · 3h 41m</span></div>' +
+    '<div class="save"><b>SLOT 2 — Ember Rim Run</b><span>Charted 67% · 8/12 sites · 1,956 pts</span><span>Sol 17 · Reach II · 2h 33m</span></div>' +
+    '<div class="save"><b>SLOT 3 — First Light</b><span>Charted 58% · 7/12 sites · 1,388 pts</span><span>Sol 14 · Reach II · 2h 07m</span></div></div>';
   hud.appendChild(titleCard);
 
   root.appendChild(hud);
