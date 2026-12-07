@@ -34,6 +34,7 @@ window.VD = window.VD || {};
     rover = VD.buildRover();
     rover.position.set(-4, -6.4, -26);
     rover.rotation.y = 0.5;
+    rover.scale.setScalar(1.6);
     scene.add(rover);
     ship.position.set(-32, -1.5, -94);
     ship.rotation.set(0.1, 0.55, 0.05);
@@ -67,8 +68,13 @@ window.VD = window.VD || {};
     }
     scene.add(ship);
     if (shot === "cover") {
-      ship.position.set(-13, -3.5, -72);
-      ship.rotation.set(0.06, -0.62, 0.14);
+      // The hero, at last: 2.2× scale, centre-third, rim-lit, thrust on.
+      ship.position.set(-2, -3.5, -58);
+      ship.rotation.set(0.05, -0.38, 0.1);
+      ship.scale.setScalar(2.2);
+      const rimLight = new THREE.PointLight(0xffc46b, 3.2, 60);
+      rimLight.position.set(-12, 6, -52);
+      scene.add(rimLight);
       camera.position.set(0, 2.5, 0);
       camera.lookAt(6, 0, -120);
       scanPulse = VD.buildScanPulse(0x6be7ff);
@@ -76,6 +82,7 @@ window.VD = window.VD || {};
       scanPulse.scale.setScalar(15);
       scene.add(scanPulse);
     } else if (shot === "discovery") {
+      scene.add(VD.buildGateStructure());
       ship.position.set(-15, -5, -368);
       ship.rotation.set(0.05, -0.42, 0.1);
       ship.scale.setScalar(1.45);

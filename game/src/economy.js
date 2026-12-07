@@ -46,7 +46,8 @@ VD.makeExpedition = function makeExpedition() {
   }
   function fuelWarning() {
     const target = VD.placeById(state.targetPlaceId);
-    const quote = VD.fuelCostTo(target, state.fuel);
+    const quote = VD.fuelCostTo(target, state.fuel, state.currentPlaceId);
+    if (quote.legLy === 0) return "";
     if (!quote.affordable) return "LOW FUEL — " + target.name + " needs " + quote.cost + " fuel. Trade at Tesselline.";
     if (state.fuel < 30) return "FUEL THIN — one long leg left in the tank.";
     return "";

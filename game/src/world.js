@@ -14,10 +14,17 @@ VD.planetTexture = function planetTexture(hue, seed, banded) {
   for (let i = 0; i < 46; i++) {
     const y = rng.nextRange(0, 128);
     const h = banded ? rng.nextRange(3, 9) : rng.nextRange(6, 22);
-    const light = rng.nextRange(30, 68);
-    ctx.fillStyle = "hsla(" + Math.round(hue * 360 + rng.nextRange(-24, 24)) + ",66%," + light + "%,0.5)";
+    const light = rng.nextRange(18, 72); // deeper darks + brighter highs: a terminator you can see
+    ctx.fillStyle = "hsla(" + Math.round(hue * 360 + rng.nextRange(-24, 24)) + ",70%," + light + "%,0.55)";
     if (banded) ctx.fillRect(0, y, 256, h);
     else { ctx.beginPath(); ctx.ellipse(rng.nextRange(0, 256), y, rng.nextRange(14, 46), h, 0, 0, Math.PI * 2); ctx.fill(); }
+  }
+  for (let i = 0; i < 12; i++) { // pale cloud swirls, so a planet reads as weather, not paint
+    const y = rng.nextRange(0, 128);
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    ctx.beginPath();
+    ctx.ellipse(rng.nextRange(0, 256), y, rng.nextRange(30, 70), rng.nextRange(2, 5), 0, 0, Math.PI * 2);
+    ctx.fill();
   }
   for (let i = 0; i < 260; i++) { // city-glow / ice speckle on the lit side
     ctx.fillStyle = "rgba(255,240,200,0.5)";
@@ -138,13 +145,33 @@ VD.buildAnchorage = function buildAnchorage() {
   const beacon = VD.glowSprite(0xff7a6b, 6, 0.9);
   beacon.position.z = 10;
   group.add(beacon);
-  group.position.set(38, 17, -135);
+  group.position.set(58, 30, -160);
   group.rotation.set(0.4, 0.3, 0.2);
+  group.scale.setScalar(0.75);
   return group;
 };
 
+VD.groundTexture = function groundTexture(seed) {
+  const rng = VD.makeRandom(seed);
+  const canvas = document.createElement("canvas");
+  canvas.width = 256; canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#245c3a";
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 900; i++) {
+    const g = rng.nextRange(0, 1);
+    ctx.fillStyle = g < 0.5 ? "rgba(20,70,35,0.5)" : (g < 0.8 ? "rgba(60,120,60,0.4)" : "rgba(120,90,40,0.35)");
+    ctx.beginPath();
+    ctx.ellipse(rng.nextRange(0, 256), rng.nextRange(0, 256), rng.nextRange(3, 18), rng.nextRange(2, 9), rng.nextRange(0, 3), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  return new THREE.CanvasTexture(canvas);
+};
+
 VD.buildSurfaceScene = function buildSurfaceScene(seed) {
-  // Selene Verde planetfall: rolling ground, star-reaching trees, site markers.
+  // Selene Verde planetfall: rolling mottled ground and ALIEN flora —
+  // glowing crystals and cap-mushrooms that reach for the stars. No
+  // terrestrial pine cones anywhere in the frame.
   const rng = VD.makeRandom(seed);
   const group = new THREE.Group();
   const groundGeo = new THREE.PlaneGeometry(420, 420, 48, 48);
@@ -155,31 +182,82 @@ VD.buildSurfaceScene = function buildSurfaceScene(seed) {
     pos.setZ(i, Math.sin(x * 0.05) * 2.2 + Math.cos(y * 0.07) * 1.8 + Math.max(0, (d - 60) * 0.06));
   }
   groundGeo.computeVertexNormals();
-  const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ color: 0x2e7d4f, roughness: 0.95 }));
+  const groundMat = new THREE.MeshStandardMaterial({ map: VD.groundTexture(seed + 3), roughness: 0.95 });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -7;
   group.add(ground);
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: 0.9 });
-  const frondMat = new THREE.MeshStandardMaterial({ color: 0x53d769, roughness: 0.7, emissive: 0x1d5c2a, emissiveIntensity: 0.5 });
-  const treeGeoTrunk = new THREE.CylinderGeometry(0.5, 0.9, 12, 7);
-  const treeGeoFrond = new THREE.ConeGeometry(4.6, 7, 8);
-  const trees = new THREE.InstancedMesh(treeGeoTrunk, trunkMat, 60);
-  const crowns = new THREE.InstancedMesh(treeGeoFrond, frondMat, 60);
   const dummy = new THREE.Object3D();
-  for (let i = 0; i < 60; i++) {
-    const x = rng.nextRange(-180, 180), z = rng.nextRange(-190, 30);
-    if (Math.abs(x) < 16 && z > -60) { dummy.position.set(x + 40, -100, z); }
-    else dummy.position.set(x, -1.5, z);
-    dummy.rotation.set(rng.nextRange(-0.08, 0.08), rng.nextRange(0, 3), rng.nextRange(-0.08, 0.08));
-    const s = rng.nextRange(0.7, 1.7);
+  const color = new THREE.Color();
+  // Glowing crystals: the "star-reaching" flora, emissive and faceted.
+  const crystalGeo = new THREE.OctahedronGeometry(1);
+  const crystalMat = new THREE.MeshStandardMaterial({ color: 0x8dff9a, emissive: 0x2bd45a, emissiveIntensity: 0.9, roughness: 0.25 });
+  const crystals = new THREE.InstancedMesh(crystalGeo, crystalMat, 46);
+  for (let i = 0; i < 46; i++) {
+    const x = rng.nextRange(-170, 170), z = rng.nextRange(-185, 20);
+    const s = rng.nextRange(1.2, 3.4);
+    dummy.position.set(x, -6.4 + s * 0.9, z);
+    dummy.rotation.set(rng.nextRange(-0.3, 0.3), rng.nextRange(0, 3), rng.nextRange(-0.3, 0.3));
+    dummy.scale.set(s * 0.7, s * 1.6, s * 0.7);
+    dummy.updateMatrix();
+    crystals.setMatrixAt(i, dummy.matrix);
+    color.setHSL(rng.pick([0.36, 0.5, 0.13]), 0.8, rng.nextRange(0.55, 0.75));
+    crystals.setColorAt(i, color);
+  }
+  group.add(crystals);
+  // Cap-mushrooms: tall pale stems, wide luminous caps, in clusters.
+  const stemGeo = new THREE.CylinderGeometry(0.55, 0.9, 9, 8);
+  const stemMat = new THREE.MeshStandardMaterial({ color: 0xe8dcc8, roughness: 0.8 });
+  const capGeo = new THREE.SphereGeometry(2.6, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+  const capMat = new THREE.MeshStandardMaterial({ color: 0xff9a6b, emissive: 0x7a2b10, emissiveIntensity: 0.55, roughness: 0.6 });
+  const stems = new THREE.InstancedMesh(stemGeo, stemMat, 34);
+  const caps = new THREE.InstancedMesh(capGeo, capMat, 34);
+  for (let i = 0; i < 34; i++) {
+    const x = rng.nextRange(-150, 150), z = rng.nextRange(-170, 10);
+    const s = rng.nextRange(0.8, 1.9);
+    dummy.position.set(x, -2.6, z);
+    dummy.rotation.set(0, rng.nextRange(0, 3), 0);
     dummy.scale.set(s, s, s);
     dummy.updateMatrix();
-    trees.setMatrixAt(i, dummy.matrix);
-    dummy.position.y = -1.5 + 8.4 * s;
+    stems.setMatrixAt(i, dummy.matrix);
+    dummy.position.y = -2.6 + 4.4 * s;
     dummy.updateMatrix();
-    crowns.setMatrixAt(i, dummy.matrix);
+    caps.setMatrixAt(i, dummy.matrix);
   }
-  group.add(trees, crowns);
+  group.add(stems, caps);
+  // A few glow sprites among the flora so the ground breathes light.
+  for (let i = 0; i < 7; i++) {
+    const sprite = VD.glowSprite(0x8dff9a, rng.nextRange(8, 16), 0.5);
+    sprite.position.set(rng.nextRange(-80, 80), -4, rng.nextRange(-90, -20));
+    group.add(sprite);
+  }
+  return group;
+};
+
+VD.buildGateStructure = function buildGateStructure() {
+  // The Vesper Gate made visible: a vast violet torus on two pylons,
+  // lit by its own glow — the climax frame finally shows its destination.
+  const group = new THREE.Group();
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x3a2a55, roughness: 0.4, metalness: 0.7 });
+  const lightMat = new THREE.MeshStandardMaterial({ color: 0xc86bff, emissive: 0x8a2be2, emissiveIntensity: 2.2, roughness: 0.3 });
+  const torus = new THREE.Mesh(new THREE.TorusGeometry(16, 1.6, 16, 64), frameMat);
+  group.add(torus);
+  const inner = new THREE.Mesh(new THREE.TorusGeometry(16, 0.5, 10, 64), lightMat);
+  group.add(inner);
+  [-11, 11].forEach((x) => {
+    const pylon = new THREE.Mesh(new THREE.BoxGeometry(3.2, 22, 3.2), frameMat);
+    pylon.position.set(x, -8, 0);
+    group.add(pylon);
+    const lamp = VD.glowSprite(0xc86bff, 9, 0.9);
+    lamp.position.set(x, 3, 0);
+    group.add(lamp);
+  });
+  const halo = VD.glowSprite(0xc86bff, 64, 0.65);
+  group.add(halo);
+  const discMat = new THREE.MeshBasicMaterial({ color: 0x8a2be2, transparent: true, opacity: 0.22, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(15, 48), discMat);
+  group.add(disc);
+  group.position.set(0, 4, -470);
   return group;
 };
 

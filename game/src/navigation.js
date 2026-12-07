@@ -37,12 +37,15 @@ VD.placeById = function placeById(id) {
   return VD.PLACES.find((place) => place.id === id) || VD.PLACES[0];
 };
 
-VD.fuelCostTo = function fuelCostTo(place, currentFuel) {
-  const cost = Math.round(place.distanceLy * VD.CONFIG.fuelPerLightYear);
-  return { cost, affordable: currentFuel >= cost };
+VD.fuelCostTo = function fuelCostTo(place, currentFuel, fromPlaceId) {
+  const from = VD.placeById(fromPlaceId || "tesselline");
+  const legLy = Math.abs(place.distanceLy - from.distanceLy);
+  const cost = Math.round(legLy * VD.CONFIG.fuelPerLightYear);
+  return { cost, legLy, affordable: currentFuel >= cost };
 };
 
-VD.routeLine = function routeLine(place, fuel) {
-  const quote = VD.fuelCostTo(place, fuel);
-  return place.distanceLy.toFixed(1) + " ly · " + quote.cost + " fuel · " + place.risk;
+VD.routeLine = function routeLine(place, fuel, fromPlaceId) {
+  const quote = VD.fuelCostTo(place, fuel, fromPlaceId);
+  if (quote.legLy === 0) return "ARRIVED — survey in progress here";
+  return quote.legLy.toFixed(1) + " ly · " + quote.cost + " fuel · " + place.risk;
 };

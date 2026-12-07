@@ -87,7 +87,9 @@ VD.buildDashboard = function buildDashboard() {
     '<div class="dash-grid">' +
     '<div class="dash-ring"><svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="ring-bg"/><circle cx="60" cy="60" r="50" class="ring-fg" id="dashRing"/></svg><div class="ring-num" id="dashChartNum">58%</div><div class="ring-label">REACH CHARTED</div></div>' +
     '<div class="dash-stats" id="dashStats"></div>' +
-    '<div class="dash-side"><div class="panel-title">CREW OF THE VESPER</div>' +
+    '<div class="dash-side"><div class="panel-title">STAR CHART — LIVE</div>' +
+    '<canvas id="dashMap" width="252" height="150" style="width:252px;height:150px;border:1px solid rgba(140,190,255,0.3);border-radius:8px;"></canvas>' +
+    '<div class="panel-title">CREW OF THE VESPER</div>' +
     '<div class="crew"><b>Capt. Ines Vahl</b><span>Command · “Further is a place.”</span></div>' +
     '<div class="crew"><b>Tomu Reyes</b><span>Navigator · plots the cheap routes</span></div>' +
     '<div class="crew"><b>Dr. Sef Anand</b><span>Xenobotany · talks to the grove</span></div>' +
@@ -98,19 +100,18 @@ VD.buildDashboard = function buildDashboard() {
 };
 
 VD.dashStatRows = function dashStatRows(state) {
+  // Every row derives from the expedition state — no invented constants,
+  // so the dashboard agrees with the top bar and the log in every shot.
   return [
     ["Sites charted", state.sitesCharted + " / 12"],
-    ["Discoveries logged", String(state.discoveries + 4)],
-    ["Ore mined", "86 units"],
+    ["Discoveries logged", String(state.discoveries)],
+    ["Ore held", state.ore + " units"],
     ["Data banked", state.data + " TB"],
     ["Fuel spent", state.fuelSpent + " units"],
     ["Sectors opened", state.sectorsOpened + " / 3"],
     ["Scans run", String(state.scansRun)],
     ["Best find", state.bestFind],
     ["Sols elapsed", String(state.sol)],
-    ["Longest leg", "19.6 ly — Selene Verde"],
-    ["Hull repairs", "2"],
-    ["Crew morale", "HIGH — whale songs help"],
   ];
 };
 
@@ -130,7 +131,7 @@ VD.updateHud = function updateHud(expedition, scanner, log) {
   if (fuelFill) fuelFill.style.width = Math.max(0, Math.min(100, s.fuel)) + "%";
   const target = VD.placeById(s.targetPlaceId);
   set("hudDestName", target.name);
-  set("hudDestLine", VD.routeLine(target, s.fuel));
+  set("hudDestLine", VD.routeLine(target, s.fuel, s.currentPlaceId));
   set("hudDestNote", target.note);
   set("hudScan", scanner.label());
   const scanFill = document.getElementById("hudScanFill");
@@ -146,11 +147,15 @@ VD.updateHud = function updateHud(expedition, scanner, log) {
     });
   }
   const destList = document.getElementById("hudDestList");
-  if (destList && !destList.dataset.built) {
-    destList.dataset.built = "1";
+  if (destList) {
+    // Route costs are from where the Vesper actually stands, so the list
+    // changes as the expedition moves — it is not a fixed menu.
+    destList.innerHTML = "";
     VD.PLACES.slice(1, 6).forEach((place) => {
+      const quote = VD.fuelCostTo(place, s.fuel, s.currentPlaceId);
       const row = VD.el("div", "dest-row");
-      row.innerHTML = "<span>" + place.name + "</span><span class='dest-cost'>" + Math.round(place.distanceLy * VD.CONFIG.fuelPerLightYear) + " fuel</span>";
+      const label = quote.legLy === 0 ? "HERE" : quote.cost + " fuel";
+      row.innerHTML = "<span>" + place.name + "</span><span class='dest-cost'>" + label + "</span>";
       destList.appendChild(row);
     });
   }
@@ -166,23 +171,25 @@ VD.updateHud = function updateHud(expedition, scanner, log) {
   VD.drawStarChart(s);
 };
 
-VD.drawStarChart = function drawStarChart(state) {
-  const canvas = document.getElementById("hudMap");
+VD.drawStarChart = function drawStarChart(state, canvasId) {
+  const canvas = document.getElementById(canvasId || "hudMap");
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
   ctx.fillStyle = "#0a1030";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillRect(0, 0, W, H);
   const rng = VD.makeRandom(7);
   ctx.fillStyle = "rgba(255,255,255,0.75)";
-  for (let i = 0; i < 60; i++) ctx.fillRect(rng.nextRange(0, 248), rng.nextRange(0, 196), 1.3, 1.3);
-  const project = (place) => [124 + place.position.x * 1.45, 30 + (-place.position.z - 105) * 0.40];
+  for (let i = 0; i < 60; i++) ctx.fillRect(rng.nextRange(0, W), rng.nextRange(0, H), 1.3, 1.3);
+  const sx = W / 248, sy = H / 196;
+  const project = (place) => [(124 + place.position.x * 1.45) * sx, (30 + (-place.position.z - 105) * 0.40) * sy];
   const target = VD.placeById(state.targetPlaceId);
-  const home = VD.placeById("tesselline");
+  const current = VD.placeById(state.currentPlaceId);
   ctx.strokeStyle = "#ffc46b";
   ctx.lineWidth = 2;
   ctx.setLineDash([5, 4]);
   ctx.beginPath();
-  const [hx, hy] = project(home);
+  const [hx, hy] = project(current);
   const [tx, ty] = project(target);
   ctx.moveTo(hx, hy);
   ctx.lineTo(tx, ty);
@@ -197,9 +204,11 @@ VD.drawStarChart = function drawStarChart(state) {
     ctx.fillStyle = "rgba(230,240,255,0.92)";
     ctx.font = "8.5px system-ui, sans-serif";
     const label = place.name.split(",")[0].replace("The ", "");
-    if (x > 150) { ctx.textAlign = "right"; ctx.fillText(label, x - 6, y + 3); ctx.textAlign = "left"; }
+    if (x > 150 * sx) { ctx.textAlign = "right"; ctx.fillText(label, x - 6, y + 3); ctx.textAlign = "left"; }
     else ctx.fillText(label, x + 6, y + 3);
   });
+  // The Vesper's marker sits where the ship actually is — never at home
+  // once the expedition has left Tesselline.
   ctx.fillStyle = "#ffffff";
   ctx.beginPath();
   ctx.arc(hx, hy, 3.4, 0, Math.PI * 2);
@@ -207,6 +216,8 @@ VD.drawStarChart = function drawStarChart(state) {
   ctx.font = "bold 8.5px system-ui, sans-serif";
   ctx.fillStyle = "#8dff9a";
   ctx.fillText("▼ VESPER", hx - 12, hy - 8);
+  // Draw the same chart inside the dashboard when it is visible.
+  if (!canvasId) VD.drawStarChart(state, "dashMap");
 };
 
 VD.showBanner = function showBanner(title, sub) {
